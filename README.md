@@ -157,21 +157,28 @@ EasyEUICC 支持通过 **USB CCID 读卡器**访问 eSIM 芯片 —— 这条路
 
 ### 补丁内容
 
-两处 `smali` 层 SDK 守卫，由 `apktool` 反编译上游 APK 后手工修改：
+四处 `smali` 层 SDK 守卫，由 `apktool` 反编译上游 APK 后手工修改：
 
 | 补丁 | 位置 | 改动 |
 |:--|:--|:--|
 | **A** | `androidx/core/view/WindowInsetsCompat$Impl20.createDisplayShape` | `SDK_INT < 31` 时返回 `null` |
 | **B** | `androidx/core/view/DisplayCompat.getRoundedCorner` | `SDK_INT < 31` 时返回 `null` |
+| **C** | `com.google.android.material.resources.TypefaceUtils.maybeCopyWithFontWeightAdjustment` | `SDK_INT < 31` 时返回 `null`（API 31 新增字段 `Configuration.fontWeightAdjustment`） |
+| **D** | `MaterialMainContainerBackHelper.getRoundedCornerRadius` + `BottomSheetBehavior.calculateInterpolationWithCornersRemoved` | `SDK_INT < 31` 时返回 0（API 31 新增 `WindowInsets.getRoundedCorner`） |
 
-两处返回值本来就是调用方**必须处理 null** 的分支——所以我们只是提前走到那个分支，
+这些返回值本来就是调用方**必须处理 null / 0** 的分支——所以我们只是提前走到那个分支，
 没有改变任何控制流语义。完整 diff 见 [`patches/`](patches/)。
+
+> **a11.2（2026-12-23）**：新增补丁 C/D。a11.1 只修了启动路径；
+> 打开**下载向导**（下载新 eSIM 配置文件）时，Material 库的 `TypefaceUtils`
+> 会读 `Configuration.fontWeightAdjustment`（API 31 字段）→ `NoSuchFieldError` 崩溃。
+> a11.2 修复后已在实机完成一次完整下载安装（CMLink eSIM，SM-DP+ `rsp1.cmlink.com`）。
 
 ### 上游版本
 
 - 仓库：`estkme-group/openeuicc`
 - 提交：`055d1e2`（2026-10-26，"feat: Profile download API via EuiccService (#366)"）
-- 版本号：`v1.7.2-6-g055d1e2`
+- 版本号：`v1.7.2-6-g055d1e2`（a11.2 构建版本名 `v1.7.2-6-g055d1e2-a11.2`）
 - 许可证：GPL-3.0（本构建继承同一许可）
 
 ---

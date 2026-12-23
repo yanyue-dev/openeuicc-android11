@@ -1,0 +1,27 @@
+# ===== 补丁 C（a11.2）：com.google.android.material.resources.TypefaceUtils#maybeCopyWithFontWeightAdjustment =====
+# 原文件：smali/com/google/android/material/resources/TypefaceUtils.smali
+# 现象：下载向导打开后崩溃 —
+#   java.lang.NoSuchFieldError: No instance field fontWeightAdjustment of type I
+#   in class Landroid/content/res/Configuration;
+#   at com.google.android.material.resources.TypefaceUtils.maybeCopyWithFontWeightAdjustment(TypefaceUtils.java:52)
+# 根因：Configuration.fontWeightAdjustment 是 API 31 新增字段（Material 库未做低版本守卫）。
+#        Android 11 (API 30) 没有这个字段，一读就崩。
+# 改动点：方法头插入 SDK<31 直接返回 null 的守卫（调用方 TextAppearance 处理 null，语义不变）。
+
+.method public static maybeCopyWithFontWeightAdjustment(Landroid/content/res/Configuration;Landroid/graphics/Typeface;)Landroid/graphics/Typeface;
+    .locals 3
+    .param p0, "configuration"    # Landroid/content/res/Configuration;
+    .param p1, "typeface"    # Landroid/graphics/Typeface;
+
+    # Android 11 兼容补丁：fontWeightAdjustment 是 API 31 新增，低版本直接返回 null
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+    const/16 v1, 0x1f
+    if-ge v0, v1, :cond_0
+
+    const/4 v0, 0x0
+    return-object v0
+
+    .line 52
+    iget v0, p0, Landroid/content/res/Configuration;->fontWeightAdjustment:I
+    ...
+.end method
